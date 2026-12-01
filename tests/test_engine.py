@@ -1,0 +1,120 @@
+import os, random, sys, unittest
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from shadow import config as C
+from shadow.brain import NaiveBayes
+from shadow.demo_data import make_email
+from shadow.engine import Engine, EngineError
+
+
+def fresh(seed=3):
+    t = [0.0]
+    e = Engine(":memory:", clock=lambda: t[0], seed=seed)
+    return e, t
+
+
+def trained(e, n=60):
+    """Give the model real examples by having a 'person' handle n emails at level 0."""
+    e.seed_demo(n)
+    while e.qa("SELECT id FROM items WHERE status='pending'"):
+        e.demo_human(10, error_rate=0, edit_rate=0)
+
+
+class BrainTests(unittest.TestCase):
+    def test_classifier_learns(self):
+        rng = random.Random(1)
+        train = [make_email(rng) for _ in range(150)]
+        test = [make_email(rng) for _ in range(150)]
+        m = NaiveBayes(C.LABELS).fit([(f"{x['subject']} {x['subject']} {x['body']}", x["truth_label"]) for x in train])
+        hits = sum(m.predict(f"{x['subject']} {x['subject']} {x['body']}")["label"] == x["truth_label"] for x in test)
+        self.assertGreater(hits / len(test), 0.80)
+
+
+class LadderTests(unittest.TestCase):
+    def test_cannot_promote_without_evidence(self):
+        e, _ = fresh()
+        e.seed_demo(5)
+        with self.assertRaises(EngineError):
+            e.promote()
+
+    def test_level0_hides_prediction_and_scores_it(self):
+        e, _ = fresh()
+        iid = e.seed_demo(1)[0]
+        self.assertTrue(e.item_detail(iid)["hidden_prediction"])
+        e.resolve(iid, "refund", "x")
+        self.assertEqual(e.gate_status()["n"], 1)
+        self.assertNotIn("truth_label", e.item_detail(iid)["item"])
+
+    def test_full_climb(self):
+        e, t = fresh()
+        e.seed_demo(40)
+        for _ in range(80):
+            if e.level() == 5:
+                break
+            e.ingest_demo(5)
+            e.demo_human(5, error_rate=0.02, edit_rate=0.05)
+            t[0] += 100
+            e.tick()
+            if e.gate_status().get("ready"):
+                e.promote()
+        self.assertEqual(e.level(), 5)
+
+    def test_refund_never_auto_sent_and_risk_goes_to_person(self):
+        e, t = fresh()
+        trained(e)
+        e.set_level(4, "test", "setup")
+        e.seed_demo(60)
+        sent = e.qa("SELECT i.label FROM items i JOIN actions a ON a.item_id=i.id WHERE a.actor='engine'")
+        self.assertTrue(sent)
+        self.assertNotIn("refund", [r["label"] for r in sent])
+        self.assertNotIn("escalate", [r["label"] for r in sent])
+        self.assertTrue(e.qa("SELECT id FROM items WHERE status='awaiting_approval'"))
+        self.assertTrue(e.qa("SELECT id FROM items WHERE status='exception'"))
+
+    def test_undo_inside_hold_window_recalls_reply(self):
+        e, t = fresh()
+        trained(e)
+        e.set_level(4, "test", "setup")
+        e.seed_demo(20)
+        held = e.qa("SELECT id FROM items WHERE status='held'")
+        self.assertTrue(held)
+        a = e.q1("SELECT id, outbox_id FROM actions WHERE item_id=?", held[0]["id"])
+        r = e.undo(a["id"])
+        self.assertTrue(r["recalled"])
+        self.assertEqual(e.q1("SELECT status FROM outbox WHERE id=?", a["outbox_id"])["status"], "cancelled")
+        self.assertEqual(e.item(held[0]["id"])["status"], "exception")
+        with self.assertRaises(EngineError):
+            e.undo(a["id"])
+
+    def test_hold_window_releases_after_time(self):
+        e, t = fresh()
+        trained(e)
+        e.set_level(4, "test", "setup")
+        e.seed_demo(10)
+        self.assertTrue(e.counts()["held"])
+        t[0] += C.HOLD_SECONDS[4] + 1
+        e.tick()
+        self.assertEqual(e.counts()["held"], 0)
+        self.assertEqual(e.qa("SELECT COUNT(*) c FROM outbox WHERE status='held'")[0]["c"], 0)
+
+    def test_automatic_demotion_after_repeated_undo(self):
+        e, t = fresh()
+        trained(e)
+        e.set_level(4, "test", "setup")
+        e.seed_demo(30)
+        for it in e.qa("SELECT id FROM items WHERE status='held'"):
+            if e.level() < 4:
+                break
+            e.undo(e.q1("SELECT id FROM actions WHERE item_id=? AND status='applied'", it["id"])["id"])
+        self.assertLess(e.level(), 4)
+        self.assertTrue(e.qa("SELECT id FROM events WHERE type='alert'"))
+
+    def test_learning_from_corrections(self):
+        e, _ = fresh()
+        iid = e.ingest("a@x.com", "Ann Lee", "Weird thing", "my zorblax is broken and I want my money back")
+        e.resolve(iid, "technical", "ok")
+        j = e.ingest("a@x.com", "Ann Lee", "Weird thing again", "zorblax broken")
+        self.assertEqual(e.prediction(j)["label"], "technical")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

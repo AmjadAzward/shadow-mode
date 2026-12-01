@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-label="Shadow Mode: automation that earns its autonomy">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3b4f"/><stop offset=".55" stop-color="#1b4f9c"/><stop offset="1" stop-color="#5b2a9e"/>
+    </linearGradient>
+    <linearGradient id="s1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0c4"/><stop offset="1" stop-color="#2aa6a0"/></linearGradient>
+    <linearGradient id="s2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff"/><stop offset="1" stop-color="#3b8fe0"/></linearGradient>
+    <linearGradient id="s3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd48a"/><stop offset="1" stop-color="#f29a3d"/></linearGradient>
+    <linearGradient id="s4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9fb0"/><stop offset="1" stop-color="#e04a6a"/></linearGradient>
+  </defs>
+  <rect width="1200" height="320" fill="url(#bg)"/>
+  <circle cx="1080" cy="40" r="170" fill="#ffffff" opacity=".05"/>
+  <circle cx="120" cy="330" r="150" fill="#ffffff" opacity=".05"/>
+  <g transform="translate(700,0)">
+    <rect x="20"  y="228" width="70" height="92"  rx="10" fill="url(#s1)"/>
+    <rect x="104" y="190" width="70" height="130" rx="10" fill="url(#s2)"/>
+    <rect x="188" y="152" width="70" height="168" rx="10" fill="url(#s3)"/>
+    <rect x="272" y="114" width="70" height="206" rx="10" fill="url(#s4)"/>
+    <rect x="356" y="76"  width="70" height="244" rx="10" fill="none" stroke="#ffffff" stroke-opacity=".7" stroke-width="2.5" stroke-dasharray="7 7"/>
+    <rect x="440" y="38"  width="70" height="282" rx="10" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="2.5" stroke-dasharray="7 7"/>
+    <rect x="286" y="124" width="70" height="196" rx="10" fill="#000" opacity=".16"/>
+  </g>
+  <text x="64" y="138" font-family="'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif" font-size="68" font-weight="800" fill="#ffffff" letter-spacing="-1.5">Shadow Mode</text>
+  <text x="66" y="188" font-family="'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif" font-size="26" fill="#d6ecff">Automation that earns its autonomy.</text>
+  <text x="66" y="232" font-family="'Avenir Next','Segoe UI',Helvetica,Arial,sans-serif" font-size="19" fill="#a9c9f0">Observe. Suggest. Draft. Approve. Undo. Autonomous.</text>
+</svg>
