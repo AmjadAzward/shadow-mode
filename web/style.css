@@ -429,3 +429,25 @@ table.t td,table.t th{padding:8px 8px 8px 0}
   .hero{padding:15px 12px 0}
   .tools button{padding:7px 5px;font-size:10px}
 }
+.confirm-dialog{
+  width:min(440px,calc(100vw - 32px));max-width:none;padding:0;overflow:visible;
+  border:1px solid var(--rule);border-radius:20px;background:var(--panel);color:var(--ink);
+  box-shadow:0 24px 80px rgba(0,0,0,.24)
+}
+.confirm-dialog::backdrop{background:rgba(9,13,26,.58);backdrop-filter:blur(4px)}
+.confirm-dialog form{position:relative;padding:28px}
+.dialog-close{
+  position:absolute;top:15px;right:15px;width:32px;height:32px;padding:0;border:0;border-radius:9px;
+  background:var(--panel2);color:var(--mute);font-size:20px;line-height:1
+}
+.dialog-kicker{display:block;color:var(--bad);font-size:10px;font-weight:750;letter-spacing:.13em}
+.confirm-dialog h2{margin:8px 36px 8px 0;font-size:22px}
+.confirm-dialog p{max-width:36ch;color:var(--mute);font-size:13px;line-height:1.65}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+.danger-button{border-color:transparent;background:var(--bad);color:#fff;font-weight:650}
+.danger-button:hover:not(:disabled){border-color:transparent;background:color-mix(in srgb,var(--bad) 86%,#000);box-shadow:0 8px 18px -12px var(--bad)}
+@media (max-width:420px){
+  .confirm-dialog form{padding:24px 20px}
+  .confirm-dialog h2{font-size:20px}
+  .dialog-actions{margin-top:20px}
+}

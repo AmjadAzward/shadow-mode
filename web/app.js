@@ -34,6 +34,18 @@ document.addEventListener('click', e => {
   }
 });
 
+const resetDialog = $('#reset-dialog');
+resetDialog.addEventListener('cancel', e => {
+  e.preventDefault();
+  resetDialog.close('cancel');
+});
+resetDialog.addEventListener('close', () => {
+  if (resetDialog.returnValue === 'reset') {
+    sel = null;
+    run(() => api('/reset', 'POST'));
+  }
+});
+
 const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const avatar = (name, big) => `<span class="av ${big ? 'lg' : ''}" style="--h:${hue(name)}">${esc(name.split(' ').map(w => w[0]).slice(0, 2).join(''))}</span>`;
 const tag = (label, extra = '') => `<span class="tag l-${esc(label)}">${esc(label)}${extra}</span>`;
@@ -223,7 +235,10 @@ document.addEventListener('click', e => {
   if (a === 'ingest') run(() => api('/ingest', 'POST', {count: 5}));
   if (a === 'human') run(async () => { const r = await api('/demo/human', 'POST', {count: 5}); toast(`Handled ${r.handled}, undid ${r.undone}`); });
   if (a === 'skip') run(() => api('/demo/skip-hold', 'POST'));
-  if (a === 'reset' && confirm('Wipe everything and start the demo over?')) { sel = null; run(() => api('/reset', 'POST')); }
+  if (a === 'reset') {
+    resetDialog.returnValue = '';
+    resetDialog.showModal();
+  }
   if (a === 'promote') run(() => api('/promote', 'POST'));
   if (a === 'undo') run(async () => { const r = await api(`/actions/${t.dataset.id}/undo`, 'POST'); toast(r.note); });
   if (a === 'template') { if (!chosen) return toast('Pick a category first'); api(`/items/${sel}/template?label=${chosen}`).then(r => { $('#reply').value = tplText = r.reply; }); }
@@ -239,6 +254,11 @@ document.addEventListener('input', e => {
   searchTimer = setTimeout(() => renderQueue().catch(error => toast(error.message)), 160);
 });
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && resetDialog.open) {
+    e.preventDefault();
+    resetDialog.close('cancel');
+    return;
+  }
   const search = $('#queue-search');
   if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey &&
       !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) && !e.target.isContentEditable) {

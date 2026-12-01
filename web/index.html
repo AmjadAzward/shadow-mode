@@ -39,6 +39,18 @@
   </section>
   <section id="insights" aria-label="Insights"></section>
 </main>
+<dialog id="reset-dialog" class="confirm-dialog" aria-labelledby="reset-title" aria-describedby="reset-description">
+  <form method="dialog">
+    <button class="dialog-close" type="submit" value="cancel" aria-label="Close dialog">×</button>
+    <span class="dialog-kicker">RESET DEMO</span>
+    <h2 id="reset-title">Start fresh?</h2>
+    <p id="reset-description">This clears the current demo activity and restores the sample inbox. This action cannot be undone.</p>
+    <div class="dialog-actions">
+      <button type="submit" value="cancel">Keep working</button>
+      <button type="submit" value="reset" class="danger-button">Reset demo</button>
+    </div>
+  </form>
+</dialog>
 <div id="toast" role="status"></div>
 <script src="/app.js"></script>
 </body>
