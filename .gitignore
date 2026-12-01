@@ -6,3 +6,4 @@ data/*.db-journal
 .venv/
 .idea/
 .vscode/
+.vercel
