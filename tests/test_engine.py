@@ -1,9 +1,11 @@
-import os, random, sys, unittest
+import os, random, sqlite3, sys, tempfile, unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from shadow import config as C
 from shadow.brain import NaiveBayes
 from shadow.demo_data import make_email
+from shadow.db import connect
 from shadow.engine import Engine, EngineError
+from server import api
 
 
 def fresh(seed=3):
@@ -17,6 +19,21 @@ def trained(e, n=60):
     e.seed_demo(n)
     while e.qa("SELECT id FROM items WHERE status='pending'"):
         e.demo_human(10, error_rate=0, edit_rate=0)
+
+
+class DatabaseTests(unittest.TestCase):
+    def test_existing_database_gets_follow_up_column(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = os.path.join(directory, "legacy.db")
+            with sqlite3.connect(path) as legacy:
+                legacy.execute("CREATE TABLE items(id INTEGER PRIMARY KEY, status TEXT, pinned INTEGER DEFAULT 0)")
+
+            conn = connect(path)
+            columns = {row["name"] for row in conn.execute("PRAGMA table_info(items)")}
+            self.assertIn("follow_up", columns)
+            conn.execute("INSERT INTO items(status) VALUES('pending')")
+            self.assertEqual(conn.execute("SELECT follow_up FROM items").fetchone()[0], 0)
+            conn.close()
 
 
 class BrainTests(unittest.TestCase):
@@ -114,6 +131,31 @@ class LadderTests(unittest.TestCase):
         e.resolve(iid, "technical", "ok")
         j = e.ingest("a@x.com", "Ann Lee", "Weird thing again", "zorblax broken")
         self.assertEqual(e.prediction(j)["label"], "technical")
+
+    def test_follow_up_list_includes_open_and_done_items_and_can_be_cleared(self):
+        e, _ = fresh()
+        pending = e.ingest("a@x.com", "Ann Lee", "Question", "Need help with my account")
+        done = e.ingest("b@x.com", "Sam Lee", "Invoice", "Please explain my invoice")
+        e.resolve(done, "billing", "We will review your invoice.")
+
+        e.set_follow_up(pending, True)
+        e.set_follow_up(done, True)
+        self.assertEqual({item["id"] for item in e.list_items("follow_up")}, {pending, done})
+        self.assertEqual(e.counts()["follow_up"], 2)
+
+        e.set_follow_up(pending, False)
+        self.assertEqual([item["id"] for item in e.list_items("follow_up")], [done])
+        self.assertEqual(e.item(pending)["status"], "pending")
+        with self.assertRaises(EngineError):
+            e.set_follow_up(done, "false")
+
+    def test_follow_up_api_route(self):
+        e, _ = fresh()
+        iid = e.ingest("a@x.com", "Ann Lee", "Question", "Need help with my account")
+        result = api(e, "POST", f"/items/{iid}/follow-up", {}, {"follow_up": True})
+        items = api(e, "GET", "/items", {"status": ["follow_up"]}, {})
+        self.assertEqual(result, {"ok": True, "follow_up": True})
+        self.assertEqual([item["id"] for item in items], [iid])
 
 
 if __name__ == "__main__":

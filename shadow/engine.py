@@ -278,6 +278,17 @@ class Engine:
         self._check_demotion()
         return {"ok": ok, "kind": kind, "predicted": p["label"]}
 
+    def set_follow_up(self, iid, enabled):
+        if not isinstance(enabled, bool):
+            raise EngineError("follow_up must be a boolean")
+        it = self.item(iid)
+        value = int(enabled)
+        if it["follow_up"] != value:
+            self.ex("UPDATE items SET follow_up=? WHERE id=?", value, iid)
+            message = "Added to the follow-up list" if enabled else "Removed from the follow-up list"
+            self.log("follow_up", message, iid, follow_up=enabled)
+        return {"ok": True, "follow_up": enabled}
+
     # ---------- outcomes, gates, levels ----------
     def _outcome(self, iid, level, ok, kind):
         self.ex("INSERT INTO outcomes(workflow_id,item_id,level,ok,kind,ts) VALUES(?,?,?,?,?,?)",
@@ -334,9 +345,10 @@ class Engine:
 
     # ---------- reads for the UI ----------
     def counts(self):
-        c = {s: 0 for s in ("pending", "exception", "awaiting_approval", "held", "done")}
+        c = {s: 0 for s in ("pending", "exception", "awaiting_approval", "held", "done", "follow_up")}
         for r in self.qa("SELECT status, COUNT(*) c FROM items GROUP BY status"):
             c[r["status"]] = r["c"]
+        c["follow_up"] = self.q1("SELECT COUNT(*) c FROM items WHERE follow_up=1")["c"]
         return c
 
     def state(self):
@@ -347,10 +359,14 @@ class Engine:
                           "label_caps": C.LABEL_MAX_LEVEL}}
 
     def list_items(self, status, limit=100):
-        order = "DESC" if status == "done" else "ASC"
+        order = "DESC" if status in ("done", "follow_up") else "ASC"
         level = self.level()
         out = []
-        for it in self.qa(f"SELECT * FROM items WHERE status=? ORDER BY id {order} LIMIT ?", status, limit):
+        if status == "follow_up":
+            items = self.qa(f"SELECT * FROM items WHERE follow_up=1 ORDER BY id {order} LIMIT ?", limit)
+        else:
+            items = self.qa(f"SELECT * FROM items WHERE status=? ORDER BY id {order} LIMIT ?", status, limit)
+        for it in items:
             row = self.public_item(it)
             hidden = it["status"] == "pending" and level == 0
             if not hidden:

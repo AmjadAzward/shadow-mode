@@ -193,6 +193,7 @@ python3 -m unittest discover -s tests -v
 6. Undo several automatic actions in a row and watch the workflow demote itself and log an alert.
 7. Search the current queue by sender, subject or message; press `/` to jump to search and `Esc` to clear it.
 8. Use **Export CSV** to download the current queue, including the active search results.
+9. Save an email for later with **Add to follow-up**. The Follow-up tab keeps it handy even after it moves to Done.
 
 Use **Skip hold window** to release held replies immediately, and **Reset** to start over.
 
@@ -228,6 +229,7 @@ assets/, docs/        banner and screenshots used by this README
 | GET | `/api/items/<id>` | Item, prediction, dry run and why log |
 | GET | `/api/report`, `/api/model`, `/api/events` | Report, learned habits, audit log |
 | POST | `/api/items/<id>/resolve` | A person decides an item |
+| POST | `/api/items/<id>/follow-up` | Save or remove an item with `{"follow_up":true}` or `{"follow_up":false}` |
 | POST | `/api/actions/<id>/undo` | Recall an automatic action |
 | POST | `/api/ingest` | Add generated demo emails or your own items |
 | POST | `/api/promote`, `/api/level` | Move up one level, or step back |

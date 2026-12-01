@@ -4,7 +4,7 @@ const pct = x => Math.round(x * 100) + '%';
 const clock = ts => new Date(ts * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
 const hm = ts => new Date(ts * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
 const BLURB = ['Predicts silently', 'Shows proposals', 'Prepares the reply', 'Acts after a click', 'Acts, recallable', 'Acts and logs'];
-const TABS = [['pending', 'Inbox'], ['exception', 'Needs a person'], ['awaiting_approval', 'Approvals'], ['held', 'Auto-handled'], ['done', 'Done']];
+const TABS = [['pending', 'Inbox'], ['exception', 'Needs a person'], ['awaiting_approval', 'Approvals'], ['held', 'Auto-handled'], ['done', 'Done'], ['follow_up', 'Follow-up']];
 const STATUS = {pending: ['Waiting for you', 'plain'], exception: ['Needs a person', 'warn'], awaiting_approval: ['Awaiting approval', 'plain'],
   held: ['Held, can be recalled', 'warn'], done: ['Done', 'ok']};
 
@@ -143,7 +143,8 @@ async function renderQueue() {
     else if (it.label) b = tag(it.label);
     else if (it.suggest && S.level > 0) b = tag(it.suggest, ` <span class="pct">${pct(it.confidence)}</span>`);
     return `<button class="item" data-item="${it.id}" aria-current="${it.id === sel}">${avatar(it.name)}
-      <span class="txt"><span class="subj">${esc(it.subject)}</span><span class="who">${esc(it.name)} · ${hm(it.received_at)}</span></span>${b}</button>`;
+      <span class="txt"><span class="subj">${esc(it.subject)}</span><span class="who">${esc(it.name)} · ${hm(it.received_at)}</span></span>${b}
+      ${it.follow_up ? '<span class="follow-mark">Follow-up</span>' : ''}</button>`;
   }).join('') || `<div class="empty">${EMPTY_ICON}${query ? `No emails match “${esc(queueSearch.trim())}”.` : `Nothing here yet.${tab === 'pending' ? '<br>Use “Add 5 emails” to bring in more.' : ''}`}</div>`;
   const searchFocused = document.activeElement?.id === 'queue-search';
   const cursor = searchFocused ? $('#queue-search').selectionStart : null;
@@ -169,7 +170,7 @@ async function renderDetail(force) {
   if (!sel) { $('#detail').innerHTML = `<div class="empty">${EMPTY_ICON}Choose an email on the left to see what the system thinks and decide what happens next.</div>`; return; }
   const d = await api('/items/' + sel);
   const it = d.item, p = d.prediction;
-  const key = [sel, it.status, d.level, d.action && d.action.status, d.action && d.action.outbox].join('|');
+  const key = [sel, it.status, it.follow_up, d.level, d.action && d.action.status, d.action && d.action.outbox].join('|');
   if (!force && key === detailKey) return;
   detailKey = key; tplText = '';
   chosen = it.label || (p && d.level >= 1 ? p.label : null);
@@ -205,7 +206,9 @@ async function renderDetail(force) {
       ${d.action && it.resolved_by === 'engine' && d.action.status === 'applied' ? `<div class="actions"><button data-act="undo" data-id="${d.action.id}">Mark as wrong and take over</button></div>` : ''}</div>`;
   }
   $('#detail').innerHTML = `<div class="dhead"><div class="who">${avatar(it.name, true)}<div><h2>${esc(it.subject)}</h2><div class="meta">${esc(it.name)} · ${esc(it.sender)} · ${hm(it.received_at)}</div></div></div>
-    <span class="badge ${stCls}">${stText}</span></div>
+    <div class="detail-tools"><button class="follow-toggle ${it.follow_up ? 'active' : ''}" type="button" data-act="follow-up" aria-pressed="${!!it.follow_up}">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2.5 2.25 4.56 5.03.73-3.64 3.55.86 5.01L10 14l-4.5 2.36.86-5.01-3.64-3.55 5.03-.73L10 2.5Z"/></svg>
+      ${it.follow_up ? 'Saved for follow-up' : 'Add to follow-up'}</button><span class="badge ${stCls}">${stText}</span></div></div>
     <div class="mail">${esc(it.body)}</div>${panel}<h3 class="sect">Why log</h3><ul class="log">${log}</ul>`;
 }
 
@@ -274,6 +277,14 @@ document.addEventListener('click', e => {
     return;
   }
   const a = t.dataset.act;
+  if (a === 'follow-up') {
+    const enabled = t.getAttribute('aria-pressed') !== 'true';
+    run(async () => {
+      await api(`/items/${sel}/follow-up`, 'POST', {follow_up: enabled});
+      toast(enabled ? 'Added to follow-up' : 'Removed from follow-up');
+      if (!enabled && tab === 'follow_up') sel = null;
+    });
+  }
   if (a === 'ingest') run(() => api('/ingest', 'POST', {count: 5}));
   if (a === 'human') run(async () => { const r = await api('/demo/human', 'POST', {count: 5}); toast(`Handled ${r.handled}, undid ${r.undone}`); });
   if (a === 'skip') run(() => api('/demo/skip-hold', 'POST'));

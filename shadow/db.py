@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS workflows(
 CREATE TABLE IF NOT EXISTS items(
   id INTEGER PRIMARY KEY AUTOINCREMENT, workflow_id INTEGER, sender TEXT, name TEXT,
   subject TEXT, body TEXT, received_at REAL, status TEXT, label TEXT, final_reply TEXT,
-  resolved_by TEXT, truth_label TEXT, route_reason TEXT, pinned INTEGER DEFAULT 0);
+  resolved_by TEXT, truth_label TEXT, route_reason TEXT, pinned INTEGER DEFAULT 0,
+  follow_up INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS predictions(
   id INTEGER PRIMARY KEY AUTOINCREMENT, item_id INTEGER, model_n INTEGER, label TEXT,
   confidence REAL, probs TEXT, draft TEXT, reason TEXT, flags TEXT, created_at REAL);
@@ -40,4 +41,9 @@ def connect(path):
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    item_columns = {row["name"] for row in conn.execute("PRAGMA table_info(items)")}
+    if "follow_up" not in item_columns:
+        conn.execute("ALTER TABLE items ADD COLUMN follow_up INTEGER NOT NULL DEFAULT 0")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_items_follow_up ON items(follow_up, id)")
+    conn.commit()
     return conn

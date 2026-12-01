@@ -294,6 +294,12 @@ main{max-width:1440px;padding:22px 28px 64px}
 .queue-heading{display:flex;justify-content:space-between;align-items:center;padding:1px 3px 13px}
 .queue-heading h2{margin-top:2px}
 .queue-actions{display:flex;align-items:center;gap:7px;min-width:0}
+.detail-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.follow-toggle{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border-color:var(--rule);background:var(--panel2);color:var(--mute);font-size:11px}
+.follow-toggle svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+.follow-toggle.active{background:var(--tide-soft);border-color:color-mix(in srgb,var(--tide) 30%,var(--rule));color:var(--tide)}
+.follow-toggle.active svg{fill:currentColor}
+.follow-mark{flex:none;padding:3px 7px;border-radius:99px;background:var(--tide-soft);color:var(--tide);font-size:9px;font-weight:650}
 .queue-total{display:flex;align-items:center;gap:7px;border:1px solid var(--rule);background:var(--panel2);border-radius:99px;padding:5px 9px;color:var(--mute);font-size:11px;font-weight:600}
 .queue-total i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
 .export-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 9px;border-color:var(--rule);background:var(--panel);color:var(--tide);font-size:10px;white-space:nowrap}
@@ -377,6 +383,7 @@ table.t td,table.t th{padding:8px 8px 8px 0}
   #detail{padding:17px 14px;min-height:360px}
   .dhead h2{font-size:15px}
   .dhead .who{align-items:flex-start}
+  .detail-tools{width:100%;justify-content:space-between}
   .dhead .av{width:38px;height:38px}
   .mail{font-size:14px;padding:13px}
   .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
