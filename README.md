@@ -171,6 +171,7 @@ The production build is deployed on Vercel and verified with the live API.
 
 | Environment | Link |
 |---|---|
+| GitHub | [AmjadAzward/shadow-mode](https://github.com/AmjadAzward/shadow-mode) |
 | Vercel | [shadow-mode.vercel.app](https://shadow-mode.vercel.app) |
 | API | [Live state endpoint](https://shadow-mode.vercel.app/api/state) |
 
