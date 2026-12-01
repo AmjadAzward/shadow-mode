@@ -9,6 +9,7 @@ const STATUS = {pending: ['Waiting for you', 'plain'], exception: ['Needs a pers
   held: ['Held, can be recalled', 'warn'], done: ['Done', 'ok']};
 
 let S = null, tab = 'pending', sel = null, detailKey = '', chosen = null, tplText = '', insight = 'report';
+let queueSearch = '', searchTimer;
 
 const savedTheme = localStorage.getItem('shadow-theme');
 if (savedTheme) {
@@ -85,7 +86,11 @@ async function renderQueue() {
   const activeCount = c.pending + c.exception + c.awaiting_approval + c.held;
   const tabs = TABS.map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}<span class="n">${c[k] || 0}</span></button>`).join('');
   const items = await api('/items?status=' + tab);
-  const rows = items.map(it => {
+  const query = queueSearch.trim().toLocaleLowerCase();
+  const filtered = query ? items.filter(it =>
+    [it.subject, it.name, it.sender, it.body].some(value => String(value || '').toLocaleLowerCase().includes(query))
+  ) : items;
+  const rows = filtered.map(it => {
     let b = '';
     if (it.status === 'exception') b = it.suggest ? tag(it.suggest, ` <span class="pct">${pct(it.confidence)}</span>`) : '<span class="badge warn">review</span>';
     else if (it.status === 'awaiting_approval') b = tag(it.suggest, ` <span class="pct">${pct(it.confidence)}</span>`);
@@ -94,8 +99,19 @@ async function renderQueue() {
     else if (it.suggest && S.level > 0) b = tag(it.suggest, ` <span class="pct">${pct(it.confidence)}</span>`);
     return `<button class="item" data-item="${it.id}" aria-current="${it.id === sel}">${avatar(it.name)}
       <span class="txt"><span class="subj">${esc(it.subject)}</span><span class="who">${esc(it.name)} · ${hm(it.received_at)}</span></span>${b}</button>`;
-  }).join('') || `<div class="empty">${EMPTY_ICON}Nothing here yet.${tab === 'pending' ? '<br>Use “Add 5 emails” to bring in more.' : ''}</div>`;
-  $('#queue').innerHTML = `<div class="queue-heading"><div><span class="eyebrow">CUSTOMER SUPPORT</span><h2>Queues</h2></div><span class="queue-total"><i></i>${activeCount} active</span></div><div class="tabs" role="tablist">${tabs}</div>${rows}`;
+  }).join('') || `<div class="empty">${EMPTY_ICON}${query ? `No emails match “${esc(queueSearch.trim())}”.` : `Nothing here yet.${tab === 'pending' ? '<br>Use “Add 5 emails” to bring in more.' : ''}`}</div>`;
+  const searchFocused = document.activeElement?.id === 'queue-search';
+  const cursor = searchFocused ? $('#queue-search').selectionStart : null;
+  $('#queue').innerHTML = `<div class="queue-heading"><div><span class="eyebrow">CUSTOMER SUPPORT</span><h2>Queues</h2></div><span class="queue-total"><i></i>${activeCount} active</span></div>
+    <label class="queue-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
+      <input id="queue-search" type="search" value="${esc(queueSearch)}" placeholder="Search name, subject, or message" aria-label="Search current queue">
+      <kbd>/</kbd>${query ? '<button type="button" class="search-clear" data-act="clear-search" aria-label="Clear search">×</button>' : ''}</label>
+    <div class="tabs" role="tablist">${tabs}</div>${rows}`;
+  if (searchFocused) {
+    const input = $('#queue-search');
+    input.focus({preventScroll: true});
+    input.setSelectionRange(cursor, cursor);
+  }
 }
 
 /* ---------- detail ---------- */
@@ -188,6 +204,11 @@ function tickTimers() {
 document.addEventListener('click', e => {
   const t = e.target.closest('button');
   if (!t) return;
+  if (t.dataset.act === 'clear-search') {
+    queueSearch = '';
+    renderQueue().then(() => $('#queue-search').focus()).catch(error => toast(error.message));
+    return;
+  }
   if (t.dataset.tab) { tab = t.dataset.tab; return refresh(); }
   if (t.dataset.insight) { insight = t.dataset.insight; return renderInsights(); }
   if (t.dataset.item) { sel = +t.dataset.item; return refresh(true); }
@@ -209,6 +230,25 @@ document.addEventListener('click', e => {
   if (a === 'resolve') {
     if (!chosen) return toast('Pick a category first');
     run(async () => { const r = await api(`/items/${sel}/resolve`, 'POST', {label: chosen, reply: $('#reply').value}); if (r.kind) toast(r.ok ? 'Scored as right' : 'Scored as wrong. It will learn from this.'); sel = null; });
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id !== 'queue-search') return;
+  queueSearch = e.target.value;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => renderQueue().catch(error => toast(error.message)), 160);
+});
+document.addEventListener('keydown', e => {
+  const search = $('#queue-search');
+  if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey &&
+      !['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) && !e.target.isContentEditable) {
+    e.preventDefault();
+    search?.focus();
+  } else if (e.key === 'Escape' && e.target === search) {
+    if (queueSearch) {
+      queueSearch = '';
+      renderQueue().then(() => $('#queue-search').focus()).catch(error => toast(error.message));
+    } else search.blur();
   }
 });
 document.addEventListener('change', e => { if (e.target.id === 'drop' && e.target.value !== '') run(() => api('/level', 'POST', {level: +e.target.value})); });

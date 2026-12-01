@@ -191,6 +191,7 @@ python3 -m unittest discover -s tests -v
 4. Add more emails. Routine ones are now handled automatically and held for 60 seconds. Open one in the **Auto-handled** tab and click **Undo and take over**.
 5. Notice that refunds still wait for your approval, and angry or legal-sounding emails land in **Needs a person**.
 6. Undo several automatic actions in a row and watch the workflow demote itself and log an alert.
+7. Search the current queue by sender, subject or message; press `/` to jump to search and `Esc` to clear it.
 
 Use **Skip hold window** to release held replies immediately, and **Reset** to start over.
 
