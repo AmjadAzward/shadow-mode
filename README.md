@@ -167,12 +167,12 @@ Open <http://127.0.0.1:8765> in your browser.
 
 ## Live demo
 
-The production build is deployed on Vercel.
+The production build is deployed on Vercel and verified with the live API.
 
 | Environment | Link |
 |---|---|
-| GitHub | `https://github.com/OWNER/shadow-mode` |
-| Vercel | `https://shadow-mode.vercel.app` |
+| Vercel | [shadow-mode.vercel.app](https://shadow-mode.vercel.app) |
+| API | [Live state endpoint](https://shadow-mode.vercel.app/api/state) |
 
 Options: `--port 8765`, `--db path/to/file.db`, `--empty` (skip the demo emails on first run).
 
