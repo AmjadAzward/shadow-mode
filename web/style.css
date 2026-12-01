@@ -293,8 +293,12 @@ main{max-width:1440px;padding:22px 28px 64px}
 #queue{padding:14px;max-height:min(760px,calc(100vh - 160px));scrollbar-color:var(--rule) transparent;scrollbar-width:thin}
 .queue-heading{display:flex;justify-content:space-between;align-items:center;padding:1px 3px 13px}
 .queue-heading h2{margin-top:2px}
+.queue-actions{display:flex;align-items:center;gap:7px;min-width:0}
 .queue-total{display:flex;align-items:center;gap:7px;border:1px solid var(--rule);background:var(--panel2);border-radius:99px;padding:5px 9px;color:var(--mute);font-size:11px;font-weight:600}
 .queue-total i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.export-button{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:6px 9px;border-color:var(--rule);background:var(--panel);color:var(--tide);font-size:10px;white-space:nowrap}
+.export-button svg{width:14px;height:14px;flex:none}
+.export-button:hover:not(:disabled){background:var(--tide-soft);box-shadow:none}
 .tabs{gap:3px;padding:4px;background:var(--panel2);border-radius:11px;margin-bottom:9px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{padding:6px 8px;border-radius:8px;font-size:11px}
@@ -428,6 +432,10 @@ table.t td,table.t th{padding:8px 8px 8px 0}
   main{padding:12px 10px 34px}
   .hero{padding:15px 12px 0}
   .tools button{padding:7px 5px;font-size:10px}
+  .queue-actions{gap:4px}
+  .queue-total{gap:5px;padding:4px 6px;font-size:9px}
+  .export-button{width:30px;height:30px;padding:0}
+  .export-button span{display:none}
 }
 .confirm-dialog{
   width:min(440px,calc(100vw - 32px));max-width:none;padding:0;overflow:visible;

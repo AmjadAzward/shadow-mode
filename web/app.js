@@ -93,15 +93,48 @@ function renderLadder() {
 
 /* ---------- queue ---------- */
 const EMPTY_ICON = '<svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="21" width="8" height="8" rx="2" fill="currentColor"/><rect x="12" y="14" width="8" height="15" rx="2" fill="currentColor" opacity=".6"/><rect x="21" y="7" width="8" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg>';
+function filterQueueItems(items, search) {
+  const query = search.trim().toLocaleLowerCase();
+  return query ? items.filter(it =>
+    [it.subject, it.name, it.sender, it.body].some(value => String(value || '').toLocaleLowerCase().includes(query))
+  ) : items;
+}
+
+function csvCell(value) {
+  let text = String(value ?? '');
+  if (/^[\s]*[=+\-@]/.test(text)) text = "'" + text;
+  return `"${text.replace(/"/g, '""')}"`;
+}
+
+async function exportCurrentQueue() {
+  const items = await api('/items?status=' + encodeURIComponent(tab));
+  const filtered = filterQueueItems(items, queueSearch);
+  const rows = [
+    ['ID', 'Name', 'Email', 'Subject', 'Message', 'Status', 'Category', 'Received at'],
+    ...filtered.map(it => [
+      it.id, it.name, it.sender, it.subject, it.body, STATUS[it.status]?.[0] || it.status,
+      it.label || it.suggest || '', new Date(it.received_at * 1000).toISOString(),
+    ]),
+  ];
+  const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `shadow-mode-${tab}-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`Exported ${filtered.length} email${filtered.length === 1 ? '' : 's'} as CSV`);
+}
+
 async function renderQueue() {
   const c = S.counts;
   const activeCount = c.pending + c.exception + c.awaiting_approval + c.held;
   const tabs = TABS.map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}<span class="n">${c[k] || 0}</span></button>`).join('');
   const items = await api('/items?status=' + tab);
   const query = queueSearch.trim().toLocaleLowerCase();
-  const filtered = query ? items.filter(it =>
-    [it.subject, it.name, it.sender, it.body].some(value => String(value || '').toLocaleLowerCase().includes(query))
-  ) : items;
+  const filtered = filterQueueItems(items, queueSearch);
   const rows = filtered.map(it => {
     let b = '';
     if (it.status === 'exception') b = it.suggest ? tag(it.suggest, ` <span class="pct">${pct(it.confidence)}</span>`) : '<span class="badge warn">review</span>';
@@ -114,7 +147,12 @@ async function renderQueue() {
   }).join('') || `<div class="empty">${EMPTY_ICON}${query ? `No emails match “${esc(queueSearch.trim())}”.` : `Nothing here yet.${tab === 'pending' ? '<br>Use “Add 5 emails” to bring in more.' : ''}`}</div>`;
   const searchFocused = document.activeElement?.id === 'queue-search';
   const cursor = searchFocused ? $('#queue-search').selectionStart : null;
-  $('#queue').innerHTML = `<div class="queue-heading"><div><span class="eyebrow">CUSTOMER SUPPORT</span><h2>Queues</h2></div><span class="queue-total"><i></i>${activeCount} active</span></div>
+  $('#queue').innerHTML = `<div class="queue-heading"><div><span class="eyebrow">CUSTOMER SUPPORT</span><h2>Queues</h2></div>
+    <div class="queue-actions"><span class="queue-total"><i></i>${query ? `${filtered.length} matches` : `${activeCount} active`}</span>
+      <button class="export-button" type="button" data-act="export" title="Export the current queue as CSV" aria-label="Export current queue as CSV">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5v9m0 0 3.5-3.5M10 11.5 6.5 8M3 13v3.5h14V13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Export CSV</span>
+      </button>
+    </div></div>
     <label class="queue-search"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"></circle><path d="m13 13 4 4"></path></svg>
       <input id="queue-search" type="search" value="${esc(queueSearch)}" placeholder="Search name, subject, or message" aria-label="Search current queue">
       <kbd>/</kbd>${query ? '<button type="button" class="search-clear" data-act="clear-search" aria-label="Clear search">×</button>' : ''}</label>
@@ -219,6 +257,10 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'clear-search') {
     queueSearch = '';
     renderQueue().then(() => $('#queue-search').focus()).catch(error => toast(error.message));
+    return;
+  }
+  if (t.dataset.act === 'export') {
+    exportCurrentQueue().catch(error => toast(error.message));
     return;
   }
   if (t.dataset.tab) { tab = t.dataset.tab; return refresh(); }
