@@ -11,18 +11,23 @@ const STATUS = {pending: ['Waiting for you', 'plain'], exception: ['Needs a pers
 let S = null, tab = 'pending', sel = null, detailKey = '', chosen = null, tplText = '', insight = 'report';
 
 const savedTheme = localStorage.getItem('shadow-theme');
-if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+if (savedTheme) {
+  document.documentElement.dataset.theme = savedTheme;
+  document.documentElement.style.colorScheme = savedTheme;
+}
 
 function updateThemeButton() {
   const theme = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   const button = $('#theme');
   if (button) button.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`);
 }
+updateThemeButton();
 document.addEventListener('click', e => {
   if (e.target.closest('#theme')) {
     const current = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
     const next = current === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
+    document.documentElement.style.colorScheme = next;
     localStorage.setItem('shadow-theme', next);
     updateThemeButton();
   }
@@ -50,7 +55,7 @@ function renderLadder() {
   $('#levelpill').textContent = `Level ${L} · ${S.level_name}`;
   const steps = S.levels.map((n, i) => {
     const cls = i < L ? 'earned' : i === L ? 'current' : 'shadow';
-    return `<div class="step ${cls}" style="height:${104 + i * 24}px"${i === L ? ' aria-current="step"' : ''}><span class="num">${i}</span><b>${esc(n)}</b><small>${BLURB[i]}</small></div>`;
+    return `<div class="step ${cls}" style="height:${94 + i * 18}px"${i === L ? ' aria-current="step"' : ''}><span class="num">${i}</span><b>${esc(n)}</b><small>${BLURB[i]}</small></div>`;
   }).join('');
   let gate;
   if (g.final) gate = `<div class="gate-copy"><div class="big">Top of the ladder</div><p class="muted">Every action is still logged and accuracy is still watched. If it slips, the workflow steps back on its own.</p></div>`;
@@ -64,7 +69,7 @@ function renderLadder() {
       <div class="muted" style="font-size:12.5px">Judged on the last ${g.window} items at this level.</div>`;
   }
   const drops = Array.from({length: L}, (_, i) => `<option value="${i}">Level ${i} · ${esc(S.levels[i])}</option>`).join('');
-  $('#ladder').innerHTML = `<div class="steps">${steps}</div>
+  $('#ladder').innerHTML = `<div class="ladder-main"><div class="section-heading"><span class="eyebrow">AUTONOMY FRAMEWORK</span><h2>Trust, earned step by step</h2></div><div class="steps">${steps}</div></div>
     <div class="gatecol">${gate}<div class="gate-actions">
       ${g.final ? '' : `<button class="primary" data-act="promote" ${g.ready ? '' : 'disabled'}>Promote to level ${g.next}</button>`}
       ${L ? `<select id="drop" aria-label="Step back to a lower level"><option value="">Step back to…</option>${drops}</select>` : ''}
@@ -77,6 +82,7 @@ function renderLadder() {
 const EMPTY_ICON = '<svg width="44" height="44" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="21" width="8" height="8" rx="2" fill="currentColor"/><rect x="12" y="14" width="8" height="15" rx="2" fill="currentColor" opacity=".6"/><rect x="21" y="7" width="8" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/></svg>';
 async function renderQueue() {
   const c = S.counts;
+  const activeCount = c.pending + c.exception + c.awaiting_approval + c.held;
   const tabs = TABS.map(([k, n]) => `<button class="tab" role="tab" data-tab="${k}" aria-selected="${k === tab}">${n}<span class="n">${c[k] || 0}</span></button>`).join('');
   const items = await api('/items?status=' + tab);
   const rows = items.map(it => {
@@ -89,7 +95,7 @@ async function renderQueue() {
     return `<button class="item" data-item="${it.id}" aria-current="${it.id === sel}">${avatar(it.name)}
       <span class="txt"><span class="subj">${esc(it.subject)}</span><span class="who">${esc(it.name)} · ${hm(it.received_at)}</span></span>${b}</button>`;
   }).join('') || `<div class="empty">${EMPTY_ICON}Nothing here yet.${tab === 'pending' ? '<br>Use “Add 5 emails” to bring in more.' : ''}</div>`;
-  $('#queue').innerHTML = `<div class="tabs" role="tablist">${tabs}</div>${rows}`;
+  $('#queue').innerHTML = `<div class="queue-heading"><div><span class="eyebrow">CUSTOMER SUPPORT</span><h2>Queues</h2></div><span class="queue-total"><i></i>${activeCount} active</span></div><div class="tabs" role="tablist">${tabs}</div>${rows}`;
 }
 
 /* ---------- detail ---------- */
