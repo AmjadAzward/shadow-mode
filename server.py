@@ -42,6 +42,8 @@ def api(e, method, path, qs, body):
             return e.resolve(int(m[1]), body.get("label"), body.get("reply"))
         if (m := re.fullmatch(r"/items/(\d+)/follow-up", path)):
             return e.set_follow_up(int(m[1]), body.get("follow_up"))
+        if (m := re.fullmatch(r"/items/(\d+)/note", path)):
+            return e.set_internal_note(int(m[1]), body.get("note"))
         if (m := re.fullmatch(r"/actions/(\d+)/undo", path)):
             return e.undo(int(m[1]))
         if path == "/ingest":

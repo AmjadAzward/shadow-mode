@@ -71,7 +71,7 @@ class Engine:
 
     @staticmethod
     def public_item(it):
-        return {k: v for k, v in it.items() if k != "truth_label"}
+        return {k: v for k, v in it.items() if k not in ("truth_label", "internal_note")}
 
     @staticmethod
     def text_of(it):
@@ -289,6 +289,19 @@ class Engine:
             self.log("follow_up", message, iid, follow_up=enabled)
         return {"ok": True, "follow_up": enabled}
 
+    def set_internal_note(self, iid, note):
+        if not isinstance(note, str):
+            raise EngineError("note must be text")
+        if len(note) > 2000:
+            raise EngineError("note must be 2000 characters or fewer")
+        it = self.item(iid)
+        note = note.strip()
+        if it["internal_note"] != note:
+            self.ex("UPDATE items SET internal_note=? WHERE id=?", note, iid)
+            message = "Internal note saved" if note else "Internal note cleared"
+            self.log("note_updated", message, iid, length=len(note))
+        return {"ok": True, "note": note}
+
     # ---------- outcomes, gates, levels ----------
     def _outcome(self, iid, level, ok, kind):
         self.ex("INSERT INTO outcomes(workflow_id,item_id,level,ok,kind,ts) VALUES(?,?,?,?,?,?)",
@@ -386,6 +399,7 @@ class Engine:
         hidden = it["status"] == "pending" and level == 0
         d = {"item": self.public_item(it), "level": level, "hidden_prediction": hidden, "prediction": None,
              "dry_run": None, "action": None}
+        d["item"]["internal_note"] = it["internal_note"]
         if not hidden:
             d["prediction"] = self.prediction(iid)
         if it["status"] == "awaiting_approval":

@@ -170,7 +170,7 @@ async function renderDetail(force) {
   if (!sel) { $('#detail').innerHTML = `<div class="empty">${EMPTY_ICON}Choose an email on the left to see what the system thinks and decide what happens next.</div>`; return; }
   const d = await api('/items/' + sel);
   const it = d.item, p = d.prediction;
-  const key = [sel, it.status, it.follow_up, d.level, d.action && d.action.status, d.action && d.action.outbox].join('|');
+  const key = [sel, it.status, it.follow_up, it.internal_note, d.level, d.action && d.action.status, d.action && d.action.outbox].join('|');
   if (!force && key === detailKey) return;
   detailKey = key; tplText = '';
   chosen = it.label || (p && d.level >= 1 ? p.label : null);
@@ -209,7 +209,14 @@ async function renderDetail(force) {
     <div class="detail-tools"><button class="follow-toggle ${it.follow_up ? 'active' : ''}" type="button" data-act="follow-up" aria-pressed="${!!it.follow_up}">
       <svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2.5 2.25 4.56 5.03.73-3.64 3.55.86 5.01L10 14l-4.5 2.36.86-5.01-3.64-3.55 5.03-.73L10 2.5Z"/></svg>
       ${it.follow_up ? 'Saved for follow-up' : 'Add to follow-up'}</button><span class="badge ${stCls}">${stText}</span></div></div>
-    <div class="mail">${esc(it.body)}</div>${panel}<h3 class="sect">Why log</h3><ul class="log">${log}</ul>`;
+    <div class="mail">${esc(it.body)}</div>${panel}
+    <section class="internal-note" aria-labelledby="internal-note-title">
+      <div class="note-heading"><label id="internal-note-title" for="internal-note">Internal note</label><span>Not included in customer replies</span></div>
+      <textarea id="internal-note" maxlength="2000" aria-label="Internal note">${esc(it.internal_note || '')}</textarea>
+      <div class="note-footer"><span id="note-count" class="note-count">${(it.internal_note || '').length}/2000</span>
+        <button type="button" data-act="save-note">Save note</button></div>
+    </section>
+    <h3 class="sect">Why log</h3><ul class="log">${log}</ul>`;
 }
 
 /* ---------- insights ---------- */
@@ -266,6 +273,14 @@ document.addEventListener('click', e => {
     exportCurrentQueue().catch(error => toast(error.message));
     return;
   }
+  if (t.dataset.act === 'save-note') {
+    const note = $('#internal-note').value;
+    api(`/items/${sel}/note`, 'POST', {note}).then(() => {
+      toast(note.trim() ? 'Internal note saved' : 'Internal note cleared');
+      return refresh(true);
+    }).catch(error => toast(error.message));
+    return;
+  }
   if (t.dataset.tab) { tab = t.dataset.tab; return refresh(); }
   if (t.dataset.insight) { insight = t.dataset.insight; return renderInsights(); }
   if (t.dataset.item) { sel = +t.dataset.item; return refresh(true); }
@@ -301,6 +316,10 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'internal-note') {
+    $('#note-count').textContent = `${e.target.value.length}/2000`;
+    return;
+  }
   if (e.target.id !== 'queue-search') return;
   queueSearch = e.target.value;
   clearTimeout(searchTimer);

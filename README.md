@@ -194,6 +194,7 @@ python3 -m unittest discover -s tests -v
 7. Search the current queue by sender, subject or message; press `/` to jump to search and `Esc` to clear it.
 8. Use **Export CSV** to download the current queue, including the active search results.
 9. Save an email for later with **Add to follow-up**. The Follow-up tab keeps it handy even after it moves to Done.
+10. Add team-only context in **Internal note**. Save it separately from the reply; it stays with the email and is never sent to the customer.
 
 Use **Skip hold window** to release held replies immediately, and **Reset** to start over.
 
@@ -230,6 +231,7 @@ assets/, docs/        banner and screenshots used by this README
 | GET | `/api/report`, `/api/model`, `/api/events` | Report, learned habits, audit log |
 | POST | `/api/items/<id>/resolve` | A person decides an item |
 | POST | `/api/items/<id>/follow-up` | Save or remove an item with `{"follow_up":true}` or `{"follow_up":false}` |
+| POST | `/api/items/<id>/note` | Save or clear an internal note with `{"note":"..."}` (up to 2,000 characters) |
 | POST | `/api/actions/<id>/undo` | Recall an automatic action |
 | POST | `/api/ingest` | Add generated demo emails or your own items |
 | POST | `/api/promote`, `/api/level` | Move up one level, or step back |
@@ -244,6 +246,7 @@ assets/, docs/        banner and screenshots used by this README
 <img alt="limit" src="https://img.shields.io/badge/Auth-none%2C%20localhost%20only-8A3FFC?style=flat-square">
 
 - The classifier is fine for a demo and for clearly worded categories, and weak on subtle language. Use a stronger brain for real work.
+- Internal notes are stored with the demo data and excluded from customer replies and queue lists. The app has no authentication, so do not put sensitive information in notes.
 - Gate sizes are tiny so the whole ladder fits in one sitting. Raise them in `shadow/config.py` before trusting anything real.
 - There is no authentication and the server binds to localhost. Do not expose it to a network as it is.
 - Accuracy figures in the dashboard come from generated emails, so treat them as a demonstration, not a benchmark.

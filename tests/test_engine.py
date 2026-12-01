@@ -31,8 +31,10 @@ class DatabaseTests(unittest.TestCase):
             conn = connect(path)
             columns = {row["name"] for row in conn.execute("PRAGMA table_info(items)")}
             self.assertIn("follow_up", columns)
+            self.assertIn("internal_note", columns)
             conn.execute("INSERT INTO items(status) VALUES('pending')")
-            self.assertEqual(conn.execute("SELECT follow_up FROM items").fetchone()[0], 0)
+            defaults = conn.execute("SELECT follow_up, internal_note FROM items").fetchone()
+            self.assertEqual((defaults["follow_up"], defaults["internal_note"]), (0, ""))
             conn.close()
 
 
@@ -156,6 +158,30 @@ class LadderTests(unittest.TestCase):
         items = api(e, "GET", "/items", {"status": ["follow_up"]}, {})
         self.assertEqual(result, {"ok": True, "follow_up": True})
         self.assertEqual([item["id"] for item in items], [iid])
+
+    def test_internal_note_is_saved_audited_and_excluded_from_queue_rows(self):
+        e, _ = fresh()
+        iid = e.ingest("a@x.com", "Ann Lee", "Question", "Need help with my account")
+
+        result = api(e, "POST", f"/items/{iid}/note", {}, {"note": "  Ask billing before replying.  "})
+        detail = api(e, "GET", f"/items/{iid}", {}, {})
+        self.assertEqual(result, {"ok": True, "note": "Ask billing before replying."})
+        self.assertEqual(detail["item"]["internal_note"], "Ask billing before replying.")
+        self.assertNotIn("internal_note", e.list_items("pending")[0])
+        self.assertEqual(detail["events"][-1]["message"], "Internal note saved")
+        self.assertNotIn("Ask billing", detail["events"][-1]["message"])
+
+        api(e, "POST", f"/items/{iid}/note", {}, {"note": ""})
+        self.assertEqual(e.item_detail(iid)["item"]["internal_note"], "")
+        self.assertEqual(e.item_detail(iid)["events"][-1]["message"], "Internal note cleared")
+
+    def test_internal_note_validates_type_and_size(self):
+        e, _ = fresh()
+        iid = e.ingest("a@x.com", "Ann Lee", "Question", "Need help with my account")
+        with self.assertRaises(EngineError):
+            e.set_internal_note(iid, None)
+        with self.assertRaises(EngineError):
+            e.set_internal_note(iid, "n" * 2001)
 
 
 if __name__ == "__main__":
