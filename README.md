@@ -7,12 +7,18 @@
   <img alt="Dependencies" src="https://img.shields.io/badge/Dependencies-none-2EA44F?style=for-the-badge">
   <img alt="Database" src="https://img.shields.io/badge/SQLite-local--first-0F80CC?style=for-the-badge&logo=sqlite&logoColor=white">
   <img alt="Frontend" src="https://img.shields.io/badge/Frontend-vanilla%20JS-F7B500?style=for-the-badge&logo=javascript&logoColor=black">
-  <img alt="Tests" src="https://img.shields.io/badge/Tests-9%20passing-8A3FFC?style=for-the-badge">
+  <img alt="Tests" src="https://img.shields.io/badge/Tests-14%20passing-8A3FFC?style=for-the-badge">
 </p>
 
 <p align="center">
   <b>An automation tool that starts by watching, proves it can do the job, and only then takes over.</b><br>
   Every step up the ladder has to be earned with measured accuracy, and every automatic action can be explained and undone.
+</p>
+
+<p align="center">
+  <a href="https://shadow-mode.vercel.app"><img alt="Try the demo" src="https://img.shields.io/badge/Try%20the%20demo-087F79?style=for-the-badge"></a>
+  <a href="#quick-start"><img alt="Run locally" src="https://img.shields.io/badge/Run%20locally-2563EB?style=for-the-badge"></a>
+  <a href="#api"><img alt="Explore the API" src="https://img.shields.io/badge/Explore%20the%20API-7C3AED?style=for-the-badge"></a>
 </p>
 
 <p align="center">
@@ -158,22 +164,12 @@ Categories used by the demo:
 You need Python 3.9 or newer. There is nothing to install.
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/shadow-mode.git
+git clone https://github.com/AmjadAzward/shadow-mode.git
 cd shadow-mode
 python3 server.py
 ```
 
 Open <http://127.0.0.1:8765> in your browser.
-
-## Live demo
-
-The production build is deployed on Vercel and verified with the live API.
-
-| Environment | Link |
-|---|---|
-| GitHub | [AmjadAzward/shadow-mode](https://github.com/AmjadAzward/shadow-mode) |
-| Vercel | [shadow-mode.vercel.app](https://shadow-mode.vercel.app) |
-| API | [Live state endpoint](https://shadow-mode.vercel.app/api/state) |
 
 Options: `--port 8765`, `--db path/to/file.db`, `--empty` (skip the demo emails on first run).
 
@@ -182,6 +178,16 @@ Run the tests:
 ```bash
 python3 -m unittest discover -s tests -v
 ```
+
+## Live demo
+
+Try triaging a generated support email, add an internal note, or flag a follow-up. The demo uses temporary SQLite storage on Vercel. Changes may be visible to other visitors and can disappear when the server restarts. Use sample data only.
+
+| Environment | Link |
+|---|---|
+| GitHub | [AmjadAzward/shadow-mode](https://github.com/AmjadAzward/shadow-mode) |
+| Vercel | [shadow-mode.vercel.app](https://shadow-mode.vercel.app) |
+| API | [Live state endpoint](https://shadow-mode.vercel.app/api/state) |
 
 ### A two minute tour
 

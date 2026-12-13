@@ -2,6 +2,7 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/", "destination": "/web/index.html" },
+    { "source": "/favicon.svg", "destination": "/web/favicon.svg" },
     { "source": "/style.css", "destination": "/web/style.css" },
     { "source": "/app.js", "destination": "/web/app.js" }
   ]
